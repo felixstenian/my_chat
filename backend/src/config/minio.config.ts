@@ -16,3 +16,19 @@ export function getMinioClient(): Minio.Client {
 }
 
 export const MINIO_BUCKET = process.env.MINIO_BUCKET || 'chat-media';
+
+// URL pública para o MinIO (acessível pelo navegador)
+export const MINIO_PUBLIC_URL = process.env.MINIO_PUBLIC_URL || 'http://localhost:9000';
+
+// Política pública de leitura para o bucket
+export const PUBLIC_READ_POLICY = {
+  Version: '2012-10-17',
+  Statement: [
+    {
+      Effect: 'Allow',
+      Principal: { AWS: ['*'] },
+      Action: ['s3:GetObject'],
+      Resource: [`arn:aws:s3:::${MINIO_BUCKET}/*`],
+    },
+  ],
+};
