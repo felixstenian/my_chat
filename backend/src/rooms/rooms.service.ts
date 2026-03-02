@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThanOrEqual } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ChatRoom, RoomStatus } from './entities/chat-room.entity';
 import { Participant } from './entities/participant.entity';
 import { CreateRoomDto, JoinRoomDto } from './dto/room.dto';
@@ -16,6 +17,7 @@ export class RoomsService {
     @InjectRepository(Participant)
     private participantRepo: Repository<Participant>,
     private authService: AuthService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   async createRoom(dto: CreateRoomDto): Promise<{ publicId: string; ownerToken: string; sessionToken: string; expiresAt: Date }> {
@@ -100,6 +102,9 @@ export class RoomsService {
     // Invalidate in Redis
     const redis = getRedisClient();
     await redis.del(`room:${publicId}`);
+
+    // Emit event to notify all connected clients
+    this.eventEmitter.emit('room.closed', { publicId, reason: 'closed' });
   }
 
   async getRoomStatus(publicId: string): Promise<{ status: RoomStatus; expiresAt: Date; remainingSeconds: number }> {
