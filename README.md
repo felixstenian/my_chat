@@ -97,6 +97,7 @@ CLEANUP_INTERVAL_MS=30000
 | `MINIO_ACCESS_KEY` | Chave de acesso MinIO | minioadmin |
 | `MINIO_SECRET_KEY` | Chave secreta MinIO | minioadmin |
 | `MINIO_BUCKET` | Nome do bucket | chat-media |
+| `MINIO_PUBLIC_URL` | URL pública do MinIO (acessível pelo browser) | http://localhost:9000 |
 | `ROOM_TTL_MINUTES` | Tempo de vida da sala (minutos) | 60 |
 | `CLEANUP_INTERVAL_MS` | Intervalo do worker (ms) | 60000 |
 | `NEXT_PUBLIC_API_URL` | URL da API para frontend | http://localhost:4000 |

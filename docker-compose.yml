@@ -71,6 +71,7 @@ services:
       - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
       - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin}
       - MINIO_BUCKET=${MINIO_BUCKET:-chat-media}
+      - MINIO_PUBLIC_URL=http://localhost:9000
       - ROOM_TTL_MINUTES=${ROOM_TTL_MINUTES:-60}
       - FRONTEND_URL=http://localhost:3000
     ports:

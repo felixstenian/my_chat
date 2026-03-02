@@ -7,6 +7,7 @@ import {
   ConnectedSocket,
   MessageBody,
 } from '@nestjs/websockets';
+import { OnEvent } from '@nestjs/event-emitter';
 import { Server, Socket } from 'socket.io';
 import { RoomsService } from '../rooms/rooms.service';
 import { MessagesService } from '../messages/messages.service';
@@ -182,14 +183,25 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
-  // Called by worker or room close endpoint
+  // Event listener for room closed events
+  @OnEvent('room.closed')
+  async handleRoomClosedEvent(payload: { publicId: string; reason: 'closed' | 'expired' }) {
+    await this.notifyRoomClosed(payload.publicId, payload.reason);
+  }
+
+  // Called by worker or event emitter
   async notifyRoomClosed(publicId: string, reason: 'closed' | 'expired') {
-    this.server.to(`room:${publicId}`).emit(`room:${reason}`, {
+    console.log(`Notifying room ${publicId} closed with reason: ${reason}`);
+    
+    // Emit to all clients in the room
+    this.server.to(`room:${publicId}`).emit('room:closed', {
       message: reason === 'closed' ? 'O dono encerrou o chat' : 'O chat expirou',
+      reason,
     });
 
     // Disconnect all clients from this room
     const sockets = await this.server.in(`room:${publicId}`).fetchSockets();
+    console.log(`Disconnecting ${sockets.length} clients from room ${publicId}`);
     for (const socket of sockets) {
       socket.disconnect(true);
     }

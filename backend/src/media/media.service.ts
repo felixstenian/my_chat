@@ -1,8 +1,8 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MediaFile } from './entities/media-file.entity';
-import { getMinioClient, MINIO_BUCKET } from '../config/minio.config';
+import { getMinioClient, MINIO_BUCKET, MINIO_PUBLIC_URL, PUBLIC_READ_POLICY } from '../config/minio.config';
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
 
@@ -12,11 +12,16 @@ const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB
 
 @Injectable()
-export class MediaService {
+export class MediaService implements OnModuleInit {
   constructor(
     @InjectRepository(MediaFile)
     private mediaRepo: Repository<MediaFile>,
   ) {}
+
+  async onModuleInit() {
+    // Garantir que o bucket existe e tem política pública na inicialização
+    await this.ensureBucketExists();
+  }
 
   async uploadMedia(
     roomId: string,
@@ -66,9 +71,8 @@ export class MediaService {
       throw new BadRequestException('Mídia não encontrada');
     }
 
-    const minio = getMinioClient();
-    // Generate presigned URL valid for 1 hour
-    return minio.presignedGetObject(MINIO_BUCKET, media.storagePath, 3600);
+    // Retornar URL pública direta (bucket com política de leitura pública)
+    return `${MINIO_PUBLIC_URL}/${MINIO_BUCKET}/${media.storagePath}`;
   }
 
   async deleteMediaByRoom(roomId: string): Promise<void> {
@@ -88,9 +92,18 @@ export class MediaService {
 
   private async ensureBucketExists(): Promise<void> {
     const minio = getMinioClient();
-    const exists = await minio.bucketExists(MINIO_BUCKET);
-    if (!exists) {
-      await minio.makeBucket(MINIO_BUCKET);
+    try {
+      const exists = await minio.bucketExists(MINIO_BUCKET);
+      if (!exists) {
+        await minio.makeBucket(MINIO_BUCKET);
+        console.log(`Bucket ${MINIO_BUCKET} created`);
+      }
+      
+      // Definir política de leitura pública para o bucket
+      await minio.setBucketPolicy(MINIO_BUCKET, JSON.stringify(PUBLIC_READ_POLICY));
+      console.log(`Public read policy set for bucket ${MINIO_BUCKET}`);
+    } catch (error) {
+      console.error('Error setting up MinIO bucket:', error);
     }
   }
 
